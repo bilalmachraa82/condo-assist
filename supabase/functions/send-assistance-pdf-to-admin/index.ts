@@ -1,3 +1,4 @@
+import { requireAdminOrInternal, escapeHtml, maskEmail } from "../_shared/guard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
@@ -864,6 +865,8 @@ const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const __deny = await requireAdminOrInternal(req, corsHeaders);
+  if (__deny) return __deny;
 
   try {
     const { 
@@ -942,14 +945,14 @@ const handler = async (req: Request): Promise<Response> => {
       
       if (setting?.value) {
         targetEmail = String(setting.value);
-        console.log("Admin email from settings:", targetEmail);
+        console.log("Admin email from settings:", maskEmail(targetEmail));
       } else {
         targetEmail = "geral@luvimg.com";
-        console.log("Using default admin email:", targetEmail);
+        console.log("Using default admin email:", maskEmail(targetEmail));
       }
     }
 
-    console.log("Target email for PDF:", targetEmail);
+    console.log("Target email for PDF:", maskEmail(targetEmail));
 
     // Generate the PDF with photos
     const pdfBytes = await generateRealPDF(
@@ -1036,7 +1039,7 @@ const handler = async (req: Request): Promise<Response> => {
             
             ${customMessage ? `
               <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #22c55e;">
-                <p style="margin: 0; color: #166534; font-size: 14px;">${customMessage}</p>
+                <p style="margin: 0; color: #166534; font-size: 14px;">${escapeHtml(customMessage)}</p>
               </div>
             ` : ''}
             

@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/utils/htmlEscape";
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
 import { QuotationListPDFTemplate } from "./QuotationListPDFTemplate";
@@ -35,7 +36,7 @@ export const PDFExportButton = ({
         <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>${title}</title>
+          <title>${escapeHtml(title)}</title>
           <style>
             body { 
               font-family: system-ui, -apple-system, sans-serif; 
@@ -69,14 +70,14 @@ export const PDFExportButton = ({
         <body>
           <div class="header">
             <img src="${window.location.origin}/lovable-uploads/9e67bd21-c565-405a-918d-e9aac10336e8.png" alt="Luvimg logotipo" style="height: 40px; display: block; margin: 0 auto 8px;" />
-            <h1 class="title">${title}</h1>
+            <h1 class="title">${escapeHtml(title)}</h1>
             <p class="subtitle">Gerado em ${new Date().toLocaleDateString('pt-PT')} às ${new Date().toLocaleTimeString('pt-PT')}</p>
           </div>
 
           ${filters && Object.values(filters).some(Boolean) ? `
             <div class="filters">
               <h3>Filtros Aplicados:</h3>
-              ${filters.status ? `<p><strong>Estado:</strong> ${filters.status}</p>` : ''}
+              ${filters.status ? `<p><strong>Estado:</strong> ${escapeHtml(filters.status)}</p>` : ''}
               ${filters.minAmount ? `<p><strong>Valor Mínimo:</strong> €${Number(filters.minAmount).toLocaleString()}</p>` : ''}
               ${filters.maxAmount ? `<p><strong>Valor Máximo:</strong> €${Number(filters.maxAmount).toLocaleString()}</p>` : ''}
               ${filters.dateFrom ? `<p><strong>Data Início:</strong> ${new Date(filters.dateFrom).toLocaleDateString('pt-PT')}</p>` : ''}
@@ -119,11 +120,11 @@ export const PDFExportButton = ({
               ${quotations.map(quotation => `
                 <tr>
                   <td>#${quotation.id.slice(-8)}</td>
-                  <td>${quotation.assistances?.title || 'N/A'}</td>
-                  <td>${quotation.suppliers?.name || 'N/A'}</td>
+                  <td>${escapeHtml(quotation.assistances?.title || 'N/A')}</td>
+                  <td>${escapeHtml(quotation.suppliers?.name || 'N/A')}</td>
                   <td>€${quotation.amount?.toLocaleString() || '0'}</td>
                   <td>
-                    <span class="status-badge status-${quotation.status}">
+                    <span class="status-badge status-${escapeHtml(quotation.status)}">
                       ${quotation.status === 'approved' ? 'Aprovado' : quotation.status === 'rejected' ? 'Rejeitado' : 'Pendente'}
                     </span>
                   </td>

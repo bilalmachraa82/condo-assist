@@ -1,3 +1,4 @@
+import { requireAdminOrInternal, escapeHtml, maskEmail } from "../_shared/guard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { Resend } from "https://esm.sh/resend@4.0.0";
@@ -26,6 +27,8 @@ const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const __deny = await requireAdminOrInternal(req, corsHeaders);
+  if (__deny) return __deny;
 
   try {
     const { assistanceId, supplierId, responseType, responseData }: ResponseNotificationRequest = await req.json();
@@ -83,28 +86,28 @@ const handler = async (req: Request): Promise<Response> => {
         
         <div style="padding: 30px; background-color: #ffffff;">
           <div style="background-color: #f8fafc; border-left: 4px solid ${statusColor}; padding: 20px; margin: 20px 0; border-radius: 0 8px 8px 0;">
-            <h3 style="color: #1f2937; margin: 0 0 15px 0; font-size: 18px;">📋 ${assistance.title}</h3>
+            <h3 style="color: #1f2937; margin: 0 0 15px 0; font-size: 18px;">📋 ${escapeHtml(assistance.title)}</h3>
             
             <div style="text-align: center; margin: 20px 0; padding: 20px; background-color: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
               <div style="background-color: ${statusColor}; color: white; padding: 12px 24px; border-radius: 25px; font-size: 16px; font-weight: bold; display: inline-block;">
                 ${statusEmoji} ASSISTÊNCIA ${actionText}
               </div>
               <p style="color: #6b7280; margin: 10px 0 0 0; font-size: 14px;">
-                Resposta enviada pelo fornecedor ${assistance.suppliers?.name}
+                Resposta enviada pelo fornecedor ${escapeHtml(assistance.suppliers?.name)}
               </p>
             </div>
 
             <div style="margin: 15px 0;">
-              <p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>🏢 Edifício:</strong> ${assistance.buildings?.name || 'N/A'}</p>
-              <p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>🔧 Tipo:</strong> ${assistance.intervention_types?.name || 'N/A'}</p>
-              <p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>👷 Fornecedor:</strong> ${assistance.suppliers?.name || 'N/A'}</p>
+              <p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>🏢 Edifício:</strong> ${escapeHtml(assistance.buildings?.name || 'N/A')}</p>
+              <p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>🔧 Tipo:</strong> ${escapeHtml(assistance.intervention_types?.name || 'N/A')}</p>
+              <p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>👷 Fornecedor:</strong> ${escapeHtml(assistance.suppliers?.name || 'N/A')}</p>
             </div>
             
             ${!isAccepted && responseData.decline_reason ? `
               <div style="background-color: #fef2f2; border: 1px solid #fecaca; padding: 15px; border-radius: 8px; margin: 15px 0;">
                 <p style="color: #b91c1c; margin: 0; font-size: 14px;">
                   <strong>💬 Motivo da Recusa:</strong><br>
-                  ${responseData.decline_reason}
+                  ${escapeHtml(responseData.decline_reason)}
                 </p>
               </div>
             ` : ''}
@@ -122,7 +125,7 @@ const handler = async (req: Request): Promise<Response> => {
               <div style="background-color: #fefce8; border: 1px solid #fde047; padding: 15px; border-radius: 8px; margin: 15px 0;">
                 <p style="color: #a16207; margin: 0; font-size: 14px;">
                   <strong>📝 Notas do Fornecedor:</strong><br>
-                  ${responseData.notes}
+                  ${escapeHtml(responseData.notes)}
                 </p>
               </div>
             ` : ''}
@@ -172,10 +175,10 @@ const handler = async (req: Request): Promise<Response> => {
       
       if (setting?.value) {
         adminEmail = String(setting.value);
-        console.log("Admin email from settings:", adminEmail);
+        console.log("Admin email from settings:", maskEmail(adminEmail));
       }
     } catch (e) {
-      console.log("Using default admin email:", adminEmail);
+      console.log("Using default admin email:", maskEmail(adminEmail));
     }
     
     try {

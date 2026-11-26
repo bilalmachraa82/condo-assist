@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/utils/htmlEscape";
 
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
@@ -37,7 +38,7 @@ export const PDFExportButton = ({
         <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>${title}</title>
+          <title>${escapeHtml(title)}</title>
           <style>
             body { 
               font-family: system-ui, -apple-system, sans-serif; 
@@ -70,7 +71,7 @@ export const PDFExportButton = ({
         <body>
           <div class="header">
             <img src="${window.location.origin}/lovable-uploads/9e67bd21-c565-405a-918d-e9aac10336e8.png" alt="Luvimg logotipo" style="height: 40px; display: block; margin: 0 auto 8px;" />
-            <h1 class="title">${title}</h1>
+            <h1 class="title">${escapeHtml(title)}</h1>
             <p class="subtitle">Gerado em ${new Date().toLocaleDateString('pt-PT')} às ${new Date().toLocaleTimeString('pt-PT')}</p>
           </div>
 
@@ -78,8 +79,8 @@ export const PDFExportButton = ({
             <div class="filters">
               <h3>Filtros Aplicados:</h3>
               ${filters.status ? `<p><strong>Estado:</strong> ${filters.status === 'active' ? 'Ativo' : 'Inativo'}</p>` : ''}
-              ${filters.specialization ? `<p><strong>Especialização:</strong> ${filters.specialization}</p>` : ''}
-              ${filters.location ? `<p><strong>Localização:</strong> ${filters.location}</p>` : ''}
+              ${filters.specialization ? `<p><strong>Especialização:</strong> ${escapeHtml(filters.specialization)}</p>` : ''}
+              ${filters.location ? `<p><strong>Localização:</strong> ${escapeHtml(filters.location)}</p>` : ''}
               ${filters.minRating ? `<p><strong>Avaliação Mínima:</strong> ${filters.minRating} estrelas</p>` : ''}
               ${filters.hasEmail !== undefined ? `<p><strong>Com Email:</strong> ${filters.hasEmail ? 'Sim' : 'Não'}</p>` : ''}
               ${filters.hasPhone !== undefined ? `<p><strong>Com Telefone:</strong> ${filters.hasPhone ? 'Sim' : 'Não'}</p>` : ''}
@@ -120,21 +121,21 @@ export const PDFExportButton = ({
             <tbody>
               ${suppliers.map(supplier => `
                 <tr>
-                  <td style="font-weight: 500;">${supplier.name}</td>
+                  <td style="font-weight: 500;">${escapeHtml(supplier.name)}</td>
                   <td>
                     <span class="status-badge status-${supplier.is_active ? 'active' : 'inactive'}">
                       ${supplier.is_active ? 'Ativo' : 'Inativo'}
                     </span>
                   </td>
-                  <td>${supplier.specialization || 'N/A'}</td>
-                  <td>${supplier.email || 'N/A'}</td>
-                  <td>${supplier.phone || 'N/A'}</td>
+                  <td>${escapeHtml(supplier.specialization || 'N/A')}</td>
+                  <td>${escapeHtml(supplier.email || 'N/A')}</td>
+                  <td>${escapeHtml(supplier.phone || 'N/A')}</td>
                   <td>
                     ${supplier.rating && supplier.rating > 0 ? 
                       `${supplier.rating.toFixed(1)} ★` : 'N/A'
                     }
                   </td>
-                  <td style="font-family: monospace;">${supplier.nif || 'N/A'}</td>
+                  <td style="font-family: monospace;">${escapeHtml(supplier.nif || 'N/A')}</td>
                 </tr>
               `).join('')}
             </tbody>

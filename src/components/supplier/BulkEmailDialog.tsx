@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/utils/htmlEscape";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -113,16 +114,16 @@ export function BulkEmailDialog({ suppliers, isOpen, onClose }: BulkEmailDialogP
 
           return `
             <div style="background-color: #f8fafc; border-left: 4px solid ${priorityColor}; padding: 20px; margin: 15px 0; border-radius: 0 8px 8px 0;">
-              <h4 style="color: #1f2937; margin: 0 0 10px 0; font-size: 16px;">📋 ${assistance.title}</h4>
+              <h4 style="color: #1f2937; margin: 0 0 10px 0; font-size: 16px;">📋 ${escapeHtml(assistance.title)}</h4>
               <div style="margin: 10px 0;">
                 <span style="background-color: ${priorityColor}; color: white; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;">
                   🚨 ${priorityLabel}
                 </span>
               </div>
-              <p style="color: #6b7280; margin: 8px 0 4px 0; font-size: 13px;"><strong>🏢 Edifício:</strong> ${assistance.buildings?.name || ''}</p>
-              <p style="color: #6b7280; margin: 4px 0; font-size: 13px;"><strong>🔧 Tipo:</strong> ${assistance.intervention_types?.name || ''}</p>
+              <p style="color: #6b7280; margin: 8px 0 4px 0; font-size: 13px;"><strong>🏢 Edifício:</strong> ${escapeHtml(assistance.buildings?.name || '')}</p>
+              <p style="color: #6b7280; margin: 4px 0; font-size: 13px;"><strong>🔧 Tipo:</strong> ${escapeHtml(assistance.intervention_types?.name || '')}</p>
               <p style="color: #6b7280; margin: 4px 0; font-size: 13px;"><strong>📅 Data:</strong> ${new Date(assistance.created_at).toLocaleDateString('pt-PT')}</p>
-              ${assistance.description ? `<p style="color: #4b5563; margin: 10px 0 4px 0; font-size: 13px; font-style: italic;">${assistance.description}</p>` : ''}
+              ${assistance.description ? `<p style="color: #4b5563; margin: 10px 0 4px 0; font-size: 13px; font-style: italic;">${escapeHtml(assistance.description)}</p>` : ''}
             </div>
           `;
         }).join('');
@@ -140,7 +141,7 @@ export function BulkEmailDialog({ suppliers, isOpen, onClose }: BulkEmailDialogP
                 </div>
                 
                 <div style="padding: 30px; background-color: #ffffff;">
-                  <p style="color: #374151; font-size: 16px; margin-bottom: 20px;">Olá ${supplier.name},</p>
+                  <p style="color: #374151; font-size: 16px; margin-bottom: 20px;">Olá ${escapeHtml(supplier.name)},</p>
                   
                   <p style="color: #374151; font-size: 16px; margin-bottom: 25px;">
                     Tem ${assistances.length} assistência${assistances.length > 1 ? 's' : ''} pendente${assistances.length > 1 ? 's' : ''} que requer${assistances.length > 1 ? 'em' : ''} a sua atenção:

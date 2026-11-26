@@ -1,3 +1,4 @@
+import { csvCell } from "@/utils/htmlEscape";
 
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,7 +46,7 @@ export default function SecurityAudit() {
         event.user_id || '',
         event.supplier_id || '',
         event.assistance_id || ''
-      ].join(','))
+      ].map(csvCell).join(','))
     ].join('\n');
 
     const blob = new Blob([csv], { type: 'text/csv' });

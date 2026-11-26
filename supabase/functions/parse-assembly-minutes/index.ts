@@ -1,3 +1,4 @@
+import { requireAdminOrInternal, escapeHtml, maskEmail } from "../_shared/guard.ts";
 // Parse a Portuguese assembly minutes PDF and return a structured list of topics
 // (assuntos) ready to be reviewed and imported into assembly_items.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -45,6 +46,8 @@ Regras:
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const __deny = await requireAdminOrInternal(req, corsHeaders);
+  if (__deny) return __deny;
 
   try {
     const apiKey = Deno.env.get("LOVABLE_API_KEY");

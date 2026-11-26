@@ -27,7 +27,11 @@ async function isValidSupabaseJwt(token: string): Promise<boolean> {
   if (!supabaseAnon || !token) return false;
   try {
     const { data, error } = await supabaseAnon.auth.getUser(token);
-    return !error && !!data?.user;
+    if (error || !data?.user || !adminDb) return false;
+    // Only administrators may use OAuth access to the MCP server.
+    const { data: role } = await adminDb.from("user_roles").select("role")
+      .eq("user_id", data.user.id).eq("role", "admin").maybeSingle();
+    return !!role;
   } catch {
     return false;
   }
@@ -2073,7 +2077,9 @@ async function runChatgptSearch(query: string) {
 
   // Prefer direct DB search (broader, no building_id requirement, accent-insensitive ilike)
   if (adminDb) {
-    const like = `%${q}%`;
+    const term = q.replace(/[,()*%\\:"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+    if (!term) return { results };
+    const like = `%${term}%`;
     const safe = async <T,>(p: PromiseLike<T>): Promise<T | null> => {
       try { return await p; } catch { return null; }
     };

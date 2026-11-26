@@ -8,6 +8,12 @@ import {
   resolveAttachmentDownload,
 } from "../_shared/attachmentDownload.ts";
 import { removeStorageObjectShared } from "../_shared/storageRemove.ts";
+import { ALLOWED_MIME as UPLOAD_ALLOWED_MIME } from "../_shared/attachmentDownload.ts";
+
+// Neutralise PostgREST filter syntax in free-text search terms.
+function sanitizeSearch(v: string): string {
+  return String(v).replace(/[,()*%\\:"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+}
 
 // ── PII Masking (Correcção 4) ──
 function maskPII(s: string): string {
@@ -1135,7 +1141,7 @@ async function handleListBuildings(url: URL, supabase: ReturnType<typeof getSupa
   const offset = Math.max(parseInt(url.searchParams.get("offset") || "0"), 0);
 
   let query = supabase.from("buildings").select("*", { count: "exact" }).order("code").range(offset, offset + limit - 1);
-  if (q) query = query.or(`code.ilike.%${q}%,name.ilike.%${q}%,address.ilike.%${q}%`);
+  if (q) { const t = sanitizeSearch(q); if (t) query = query.or(`code.ilike.%${t}%,name.ilike.%${t}%,address.ilike.%${t}%`); }
   if (isActive !== null && isActive !== "") query = query.eq("is_active", isActive === "true");
 
   const { data, error, count } = await query;
@@ -1284,7 +1290,7 @@ async function handleListSuppliers(url: URL, supabase: ReturnType<typeof getSupa
   const offset = Math.max(parseInt(url.searchParams.get("offset") || "0"), 0);
 
   let query = supabase.from("suppliers").select("*", { count: "exact" }).order("name").range(offset, offset + limit - 1);
-  if (q) query = query.or(`name.ilike.%${q}%,email.ilike.%${q}%,specialization.ilike.%${q}%`);
+  if (q) { const t = sanitizeSearch(q); if (t) query = query.or(`name.ilike.%${t}%,email.ilike.%${t}%,specialization.ilike.%${t}%`); }
   if (specialization) query = query.eq("specialization", specialization);
   if (isActive !== null && isActive !== "") query = query.eq("is_active", isActive === "true");
 
@@ -1367,7 +1373,7 @@ async function handleListAssemblyItems(url: URL, supabase: ReturnType<typeof get
   if (status) query = query.eq("status", status);
   if (category) query = query.eq("category", category);
   if (year) query = query.eq("year", parseInt(year));
-  if (q) query = query.or(`description.ilike.%${q}%,status_notes.ilike.%${q}%`);
+  if (q) { const t = sanitizeSearch(q); if (t) query = query.or(`description.ilike.%${t}%,status_notes.ilike.%${t}%`); }
 
   const { data, error, count } = await query;
   if (error) {
@@ -1999,18 +2005,22 @@ async function handleUploadBuildingDocument(req: Request, params: Record<string,
   const body = await req.json();
   const fileName = requireString(body.file_name, "file_name");
   const fileBase64 = requireString(body.file_base64, "file_base64");
-  const category = body.category || "outros";
+  const category = String(body.category || "outros");
+  if (!/^[a-z0-9_-]{1,40}$/i.test(category)) throw new HttpError(400, "Invalid category", "INVALID_INPUT");
+  requireUUID(params.buildingId, "buildingId");
+  const mimeType = String(body.mime_type || "application/pdf").toLowerCase();
+  if (!UPLOAD_ALLOWED_MIME.has(mimeType)) throw new HttpError(400, "File type not allowed", "INVALID_INPUT");
   const bytes = Uint8Array.from(atob(fileBase64), (c) => c.charCodeAt(0));
   if (bytes.length > 50 * 1024 * 1024) throw new HttpError(400, "Max 50MB", "TOO_LARGE");
   const safe = fileName.replace(/[^\w.\-]+/g, "_");
   const path = `${params.buildingId}/${category}/${Date.now()}_${safe}`;
-  const { error: upErr } = await supabase.storage.from("building-documents").upload(path, bytes, { contentType: body.mime_type || "application/octet-stream", upsert: false });
+  const { error: upErr } = await supabase.storage.from("building-documents").upload(path, bytes, { contentType: mimeType, upsert: false });
   if (upErr) throw new HttpError(500, "Upload failed", "INTERNAL_ERROR");
   const { data, error } = await supabase.from("building_documents").insert({
     building_id: params.buildingId, category,
     title: body.title || fileName, description: body.description || null,
     file_path: path, file_name: fileName, file_size: bytes.length,
-    mime_type: body.mime_type || null, document_date: body.document_date || null,
+    mime_type: mimeType, document_date: body.document_date || null,
   }).select("*").single();
   if (error) pgErrorToHttp(error, "Failed to save metadata");
   return json(data, 201);
@@ -2120,7 +2130,7 @@ async function handleListEmailPendencies(url: URL, supabase: ReturnType<typeof g
   if (assignedTo) q = q.eq("assigned_to", assignedTo);
   if (supplierId) q = q.eq("supplier_id", supplierId);
   if (assistanceId) q = q.eq("assistance_id", assistanceId);
-  if (search) q = q.or(`title.ilike.%${search}%,description.ilike.%${search}%,subject.ilike.%${search}%`);
+  if (search) { const t = sanitizeSearch(search); if (t) q = q.or(`title.ilike.%${t}%,description.ilike.%${t}%,subject.ilike.%${t}%`); }
 
   const { data, error, count } = await q;
   if (error) {

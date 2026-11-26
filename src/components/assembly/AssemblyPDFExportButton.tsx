@@ -167,7 +167,7 @@ export const AssemblyPDFExportButton = ({
                 <td class="cat-cell">${cat ? escapeHtml(cat.label) : "—"}</td>
                 <td class="status-cell">
                   <span class="status-badge" style="background:${sc.bg};color:${sc.text}">
-                    ${STATUS_LABEL[item.status] || item.status}
+                    ${escapeHtml(STATUS_LABEL[item.status] || item.status)}
                   </span>
                 </td>
                 <td class="notes-cell">${item.status_notes ? escapeHtml(item.status_notes) : ""}</td>
@@ -179,7 +179,7 @@ export const AssemblyPDFExportButton = ({
           <section class="building-section">
             <div class="building-header">
               <div class="building-title">
-                <span class="building-code">${code}</span>
+                <span class="building-code">${escapeHtml(code)}</span>
                 <span class="building-address">${escapeHtml(buildingName || buildingAddress || "")}</span>
                 ${buildingName && buildingAddress ? `<div class="building-subaddress">${escapeHtml(buildingAddress)}</div>` : ""}
               </div>
@@ -217,7 +217,7 @@ export const AssemblyPDFExportButton = ({
 <html lang="pt-PT">
 <head>
 <meta charset="UTF-8" />
-<title>Seguimento de Actas — ${titleSuffix}</title>
+<title>Seguimento de Actas — ${escapeHtml(titleSuffix)}</title>
 <style>
   @page { size: A4; margin: 14mm 12mm; }
   * { box-sizing: border-box; }
@@ -341,7 +341,7 @@ export const AssemblyPDFExportButton = ({
     <img src="${window.location.origin}/lovable-uploads/9e67bd21-c565-405a-918d-e9aac10336e8.png" alt="Luvimg" />
     <div class="brand">Luvimg Condomínios, Lda</div>
     <h1>Seguimento de Actas</h1>
-    <div class="subtitle">${titleSuffix}</div>
+    <div class="subtitle">${escapeHtml(titleSuffix)}</div>
     <div class="meta">
       Emitido em ${new Date().toLocaleDateString("pt-PT")} às ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}
       · ${groups.length} prédio${groups.length !== 1 ? "s" : ""} · ${totalItems} assunto${totalItems !== 1 ? "s" : ""}

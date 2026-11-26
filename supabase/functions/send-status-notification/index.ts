@@ -1,3 +1,4 @@
+import { requireAdminOrInternal, escapeHtml, maskEmail } from "../_shared/guard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { Resend } from "https://esm.sh/resend@4.0.0";
@@ -31,6 +32,8 @@ const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const __deny = await requireAdminOrInternal(req, corsHeaders);
+  if (__deny) return __deny;
 
   try {
     const { assistanceId, oldStatus, newStatus, assistance }: StatusNotificationRequest = await req.json();
@@ -82,7 +85,7 @@ const handler = async (req: Request): Promise<Response> => {
         
         <div style="padding: 30px; background-color: #ffffff;">
           <div style="background-color: #f8fafc; border-left: 4px solid ${newStatusInfo.color}; padding: 20px; margin: 20px 0; border-radius: 0 8px 8px 0;">
-            <h3 style="color: #1f2937; margin: 0 0 15px 0; font-size: 18px;">📋 ${assistance.title}</h3>
+            <h3 style="color: #1f2937; margin: 0 0 15px 0; font-size: 18px;">📋 ${escapeHtml(assistance.title)}</h3>
             
             <div style="display: flex; align-items: center; justify-content: center; margin: 20px 0; padding: 20px; background-color: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
               <div style="text-align: center; flex: 1;">
@@ -108,15 +111,15 @@ const handler = async (req: Request): Promise<Response> => {
               </div>
             </div>
             
-            <p style="color: #6b7280; margin: 10px 0 5px 0; font-size: 14px;"><strong>🏢 Edifício:</strong> ${assistance.buildings?.name || 'N/A'}</p>
-            <p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>🔧 Tipo:</strong> ${assistance.intervention_types?.name || 'N/A'}</p>
-            ${assistance.suppliers?.name ? `<p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>👷 Fornecedor:</strong> ${assistance.suppliers.name}</p>` : ''}
+            <p style="color: #6b7280; margin: 10px 0 5px 0; font-size: 14px;"><strong>🏢 Edifício:</strong> ${escapeHtml(assistance.buildings?.name || 'N/A')}</p>
+            <p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>🔧 Tipo:</strong> ${escapeHtml(assistance.intervention_types?.name || 'N/A')}</p>
+            ${assistance.suppliers?.name ? `<p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>👷 Fornecedor:</strong> ${escapeHtml(assistance.suppliers.name)}</p>` : ''}
             
             ${assistance.supplier_notes ? `
               <div style="background-color: #fef3c7; border: 1px solid #f59e0b; padding: 15px; border-radius: 8px; margin: 15px 0;">
                 <p style="color: #92400e; margin: 0; font-size: 14px;">
                   <strong>💬 Notas do Fornecedor:</strong><br>
-                  ${assistance.supplier_notes}
+                  ${escapeHtml(assistance.supplier_notes)}
                 </p>
               </div>
             ` : ''}
@@ -156,7 +159,7 @@ const handler = async (req: Request): Promise<Response> => {
 
         if (emailError) throw emailError;
 
-        console.log(`Email sent to supplier: ${assistance.suppliers.email}`);
+        console.log(`Email sent to supplier: ${maskEmail(assistance.suppliers.email)}`);
 
         // Log email
         await supabase

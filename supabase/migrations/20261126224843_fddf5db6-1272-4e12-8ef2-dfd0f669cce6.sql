@@ -1,0 +1,1 @@
+ALTER FUNCTION public._caller_is_admin_or_service() SECURITY INVOKER;

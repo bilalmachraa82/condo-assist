@@ -1,3 +1,4 @@
+import { requireAdminOrInternal, escapeHtml, maskEmail } from "../_shared/guard.ts";
 // MCP health-check cron — runs the 6 critical agent-api endpoints with the
 // real EXTERNAL_API_KEY, persists results in `mcp_health_checks`, and emails
 // `geral@luvimg.com` when a regression is detected (transition from OK → fail).
@@ -112,6 +113,8 @@ async function probe(p: Probe): Promise<Result> {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const __deny = await requireAdminOrInternal(req, corsHeaders);
+  if (__deny) return __deny;
 
   if (!EXTERNAL_API_KEY) {
     return new Response(JSON.stringify({ error: "EXTERNAL_API_KEY missing" }), {

@@ -1,3 +1,4 @@
+import { maskEmail } from "../_shared/guard.ts";
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -508,7 +509,7 @@ const handler = async (req: Request): Promise<Response> => {
     const requestData: EmailRequest = await req.json();
     const { to, subject, html, text, from, template, data, bcc } = requestData;
 
-    console.log(`Sending email to: ${to}, subject: ${subject}, template: ${template || 'custom'}`);
+    console.log(`Sending email to: ${Array.isArray(to) ? to.map(maskEmail).join(', ') : maskEmail(to)}, subject: ${subject}, template: ${template || 'custom'}`);
 
     let finalHtml = html;
     let finalText = text;

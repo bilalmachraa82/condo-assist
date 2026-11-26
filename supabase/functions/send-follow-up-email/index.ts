@@ -1,3 +1,4 @@
+import { requireAdminOrInternal, escapeHtml, maskEmail } from "../_shared/guard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { Resend } from "https://esm.sh/resend@4.0.0";
@@ -19,6 +20,8 @@ const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const __deny = await requireAdminOrInternal(req, corsHeaders);
+  if (__deny) return __deny;
 
   try {
     const { assistanceId }: FollowUpRequest = await req.json();
@@ -184,7 +187,7 @@ const handler = async (req: Request): Promise<Response> => {
       }
     });
 
-    console.log(`Follow-up email sent to supplier: ${assistance.suppliers.email}`);
+    console.log(`Follow-up email sent to supplier: ${maskEmail(assistance.suppliers.email)}`);
 
     // Log email
     await supabase

@@ -3185,6 +3185,7 @@ export type Database = {
       }
     }
     Functions: {
+      _caller_is_admin_or_service: { Args: never; Returns: boolean }
       assistance_needs_followup: {
         Args: { assistance_id: string }
         Returns: boolean
@@ -3586,6 +3587,7 @@ export type Database = {
         Args: { p_magic_code: string }
         Returns: Json
       }
+      verify_cron_secret: { Args: { p_secret: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user" | "supplier"

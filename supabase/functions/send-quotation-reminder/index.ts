@@ -1,3 +1,4 @@
+import { requireAdminOrInternal, escapeHtml, maskEmail } from "../_shared/guard.ts";
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -19,6 +20,8 @@ const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const __deny = await requireAdminOrInternal(req, corsHeaders);
+  if (__deny) return __deny;
 
   try {
     const { assistanceId, supplierId, attemptCount, priority }: QuotationReminderRequest = await req.json();
@@ -82,7 +85,7 @@ const handler = async (req: Request): Promise<Response> => {
         </div>
         
         <div style="padding: 30px; background-color: #ffffff;">
-          <p style="color: #374151; font-size: 16px; margin-bottom: 20px;">Olá ${assistance.suppliers.name},</p>
+          <p style="color: #374151; font-size: 16px; margin-bottom: 20px;">Olá ${escapeHtml(assistance.suppliers.name)},</p>
           
           <div style="background-color: #fef3c7; border: 1px solid #f59e0b; padding: 20px; margin: 20px 0; border-radius: 8px;">
             <p style="color: #92400e; margin: 0; font-size: 16px; font-weight: 600;">
@@ -91,7 +94,7 @@ const handler = async (req: Request): Promise<Response> => {
           </div>
 
           <div style="background-color: #f8fafc; border-left: 4px solid ${urgencyColor}; padding: 20px; margin: 20px 0; border-radius: 0 8px 8px 0;">
-            <h3 style="color: #1f2937; margin: 0 0 15px 0; font-size: 18px;">${assistance.title}</h3>
+            <h3 style="color: #1f2937; margin: 0 0 15px 0; font-size: 18px;">${escapeHtml(assistance.title)}</h3>
             
             <div style="margin: 15px 0;">
               <div style="background-color: ${urgencyColor}; color: white; padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; margin-bottom: 15px;">
@@ -99,8 +102,8 @@ const handler = async (req: Request): Promise<Response> => {
               </div>
             </div>
 
-            <p style="color: #6b7280; margin: 10px 0 5px 0; font-size: 14px;"><strong>🏢 Edifício:</strong> ${assistance.buildings?.name || 'N/A'}</p>
-            <p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>🔧 Tipo:</strong> ${assistance.intervention_types?.name || 'N/A'}</p>
+            <p style="color: #6b7280; margin: 10px 0 5px 0; font-size: 14px;"><strong>🏢 Edifício:</strong> ${escapeHtml(assistance.buildings?.name || 'N/A')}</p>
+            <p style="color: #6b7280; margin: 5px 0; font-size: 14px;"><strong>🔧 Tipo:</strong> ${escapeHtml(assistance.intervention_types?.name || 'N/A')}</p>
             
             ${assistance.quotation_deadline ? `
               <p style="color: #dc2626; margin: 15px 0 5px 0; font-size: 14px; font-weight: 600;">
@@ -110,7 +113,7 @@ const handler = async (req: Request): Promise<Response> => {
 
             ${assistance.description ? `
               <p style="color: #6b7280; margin: 15px 0 5px 0; font-size: 14px;"><strong>📝 Descrição:</strong></p>
-              <p style="color: #4b5563; margin: 5px 0; font-size: 14px; font-style: italic;">${assistance.description}</p>
+              <p style="color: #4b5563; margin: 5px 0; font-size: 14px; font-style: italic;">${escapeHtml(assistance.description)}</p>
             ` : ''}
           </div>
 
@@ -189,7 +192,7 @@ const handler = async (req: Request): Promise<Response> => {
       })
       .eq('id', assistanceId);
 
-    console.log(`Quotation reminder sent successfully to ${assistance.suppliers.email}`);
+    console.log(`Quotation reminder sent successfully to ${maskEmail(assistance.suppliers.email)}`);
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,

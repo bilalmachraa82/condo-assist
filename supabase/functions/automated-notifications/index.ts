@@ -1,3 +1,4 @@
+import { requireAdminOrInternal, escapeHtml, maskEmail } from "../_shared/guard.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -24,6 +25,8 @@ const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const __deny = await requireAdminOrInternal(req, corsHeaders);
+  if (__deny) return __deny;
 
   try {
     const { type, assistance_id, supplier_id, delay_hours }: NotificationRequest = await req.json();
@@ -262,12 +265,12 @@ const handler = async (req: Request): Promise<Response> => {
       console.error('Failed to log activity:', activityError);
     }
 
-    console.log(`Automated notification sent successfully: ${type} to ${recipientEmail}`);
+    console.log(`Automated notification sent successfully: ${type} to ${maskEmail(recipientEmail)}`);
 
     return new Response(
       JSON.stringify({ 
         success: true, 
-        message: `${type} notification sent to ${recipientEmail}`,
+        message: `${type} notification sent to ${maskEmail(recipientEmail)}`,
         email_result: emailResult
       }), 
       {
