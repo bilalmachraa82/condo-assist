@@ -106,17 +106,32 @@ export const useDeleteBuilding = () => {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
+      const { data, error, status } = await supabase
         .from("buildings")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .select("id");
 
-      if (error) throw error;
+      if (error?.code === "23503") {
+        throw new Error("Há registos associados que impedem a eliminação. Consulte o impacto atualizado. Pode desativar o edifício para preservar o histórico.");
+      }
+      if (status === 401 || status === 403 || error?.code === "42501") {
+        throw new Error("É necessária uma sessão com permissões de administração para eliminar o edifício.");
+      }
+      if (error) {
+        throw new Error("Não foi possível confirmar a eliminação. Atualize a lista de edifícios antes de tentar novamente.");
+      }
+      if (data?.length !== 1 || data[0].id !== id) {
+        throw new Error("A eliminação não foi confirmada. O edifício pode já ter sido eliminado ou a sua conta pode não ter permissão.");
+      }
     },
     onSuccess: () => {
+      // A eliminação em cascata também altera listas, detalhes e indicadores de outros módulos.
+      void queryClient.invalidateQueries();
+    },
+    onError: (_error, id) => {
       queryClient.invalidateQueries({ queryKey: ["buildings"] });
-      queryClient.invalidateQueries({ queryKey: ["building-stats"] });
-      queryClient.invalidateQueries({ queryKey: ["building-dependencies"] });
+      queryClient.invalidateQueries({ queryKey: ["building-dependencies", id] });
     },
   });
 };
