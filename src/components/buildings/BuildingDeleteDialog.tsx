@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -24,6 +24,8 @@ function ImpactList({ title, items }: { title: string; items: BuildingDependenci
 
 export function BuildingDeleteDialog({ building, onClose }: { building: Building; onClose: () => void }) {
   const [confirmation, setConfirmation] = useState("");
+  const [confirmationRequested, setConfirmationRequested] = useState(false);
+  const confirmationInput = useRef<HTMLInputElement>(null);
   const [actionError, setActionError] = useState("");
   const preview = useBuildingDependencies(building.id);
   const remove = useDeleteBuilding();
@@ -36,10 +38,18 @@ export function BuildingDeleteDialog({ building, onClose }: { building: Building
   const expected = code || building.name.trim() || "ELIMINAR";
   const entered = code ? normalizeBuildingCode(confirmation) : confirmation.trim();
   const matches = entered === expected;
-  const canDelete = !!impact && !impact.blockers.length && (!impact.hasHistory || matches) && !busy;
+  const canSubmit = !!impact && !impact.blockers.length && !busy;
+  const showConfirmationHint = confirmationRequested && !matches;
 
-  async function handleDelete() {
-    if (!canDelete) return;
+  async function handleDelete(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSubmit) return;
+    if (impact.hasHistory && !matches) {
+      setConfirmationRequested(true);
+      confirmationInput.current?.focus();
+      confirmationInput.current?.select();
+      return;
+    }
     setActionError("");
     try {
       await remove.mutateAsync(building.id);
@@ -84,7 +94,7 @@ export function BuildingDeleteDialog({ building, onClose }: { building: Building
             {building.is_active && <p>Pode desativar o edifício e preservar o histórico.</p>}
           </div>
         ) : (
-          <div className="space-y-3 text-sm">
+          <form id="building-delete-form" onSubmit={handleDelete} className="space-y-3 text-sm">
             <p className="font-medium text-destructive">A eliminação do edifício é irreversível.</p>
             {impact.deleted.length > 0 && (
               <>
@@ -100,19 +110,23 @@ export function BuildingDeleteDialog({ building, onClose }: { building: Building
                 </label>
                 <Input
                   id="building-delete-confirmation"
+                  ref={confirmationInput}
                   placeholder={code ? "Escreva o código do edifício" : "Escreva o texto indicado acima"}
                   autoComplete="off"
                   value={confirmation}
                   onChange={(event) => setConfirmation(event.target.value)}
                   disabled={busy}
-                  aria-describedby={confirmation && !matches ? "building-delete-hint" : undefined}
+                  aria-invalid={showConfirmationHint}
+                  aria-describedby={showConfirmationHint ? "building-delete-hint" : undefined}
                 />
-                {confirmation && !matches && (
-                  <p id="building-delete-hint" className="text-muted-foreground">O texto introduzido ainda não corresponde.</p>
+                {showConfirmationHint && (
+                  <p id="building-delete-hint" role="alert" className="text-destructive">
+                    Escreva <strong>{expected}</strong> nesta caixa e carregue em «Eliminar permanentemente».
+                  </p>
                 )}
               </div>
             ) : <p>Não foram encontrados registos associados.</p>}
-          </div>
+          </form>
         )}
 
         {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
@@ -122,7 +136,7 @@ export function BuildingDeleteDialog({ building, onClose }: { building: Building
               {update.isPending ? "A desativar…" : "Desativar e preservar histórico"}
             </Button>
           )}
-          <Button variant="destructive" onClick={handleDelete} disabled={!canDelete}>
+          <Button type="submit" form="building-delete-form" variant="destructive" disabled={!canSubmit}>
             {remove.isPending ? "A eliminar…" : "Eliminar permanentemente"}
           </Button>
           <AlertDialogCancel className="mt-0" disabled={busy}>Cancelar</AlertDialogCancel>
